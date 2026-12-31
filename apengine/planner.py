@@ -31,3 +31,26 @@ def select(candidates, run_date):
     horizon = run_date + timedelta(days=7)
     return [c for c in candidates
             if c.due_date <= horizon or c.discount.amount > 0]
+
+
+def priority(candidate, run_date):
+    """BR-16: 1 is paid first, 5 is paid last."""
+    overdue = candidate.due_date < run_date
+    if candidate.msme and overdue:
+        return 1
+    if candidate.critical:
+        return 2
+    if overdue:
+        return 3
+    if candidate.discount.amount > 0:
+        return 4
+    return 5
+
+
+def rank(candidates, run_date):
+    """Sort by priority; ties go to the due date, then invoice id (A-05)."""
+    def key(c):
+        level = priority(c, run_date)
+        apr = c.discount.annual_return if level == 4 else 0
+        return (level, -apr, c.due_date, c.invoice_id)
+    return sorted(candidates, key=key)
