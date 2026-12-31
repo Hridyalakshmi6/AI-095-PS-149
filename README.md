@@ -85,8 +85,11 @@ Order of application: holds, due date, debit notes, TDS, discount, prioritisatio
     pip install pytest
     python -m pytest -q
 
+
+
 ## Current status
 
-- Done (first draft, with tests): data models, debit notes, TDS, discounts and net payable.
-- To do: file loading, holds, due dates, MSME interest, selection, cash cap, execution, batching, reports and command file handling.
+- Done (first draft, with tests): data models, debit notes, TDS, discounts, net payable, selection, priority, cash cap, partial payment, execution, batching and reports.
+- To do: file loading, holds before the proposal, due dates, MSME interest calculation and command file handling.
+- To integrate: connect the above to the planner, mark used debit notes and carry part-paid balances into the next run.
 - Sample data and expected outputs are due in Week 2, so input and output formats are not final.
