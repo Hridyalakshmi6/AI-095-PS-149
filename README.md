@@ -19,7 +19,7 @@ Team and division of work
 
 Team AI-095, section 6BTCSDS.
 
-Member	Register number	Responsibility	Business rules	Modules
+Member	Register Number	Responsibility	Business Rules	Modules
 Gudisa Hasya Reddy	2462327	Loading, validation, commands, holds, due dates, MSME interest	BR-01 to BR-04, BR-19, BR-20	loader.py, commands.py, eligibility.py, interest.py
 Hridyalakshmi P M	2462328	Debit notes, TDS, discounts, net payable	BR-05 to BR-13	debit_notes.py, tax.py, discount.py
 Irene Ajay K	2462329	Selection, cash limit, execution, batching, reports	BR-14 to BR-18, BR-21, BR-22	planner.py, execution.py, batching.py, reports.py
