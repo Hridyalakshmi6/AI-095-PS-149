@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from .discount import Discount
 from .models import Invoice, ZERO
+from .tax import net_payable, tds
 
 
 @dataclass(frozen=True)
@@ -54,3 +55,50 @@ def rank(candidates, run_date):
         apr = c.discount.annual_return if level == 4 else 0
         return (level, -apr, c.due_date, c.invoice_id)
     return sorted(candidates, key=key)
+
+
+@dataclass(frozen=True)
+class Line:
+    """One invoice to be paid."""
+    invoice_id: str
+    vendor_id: str
+    amount: Decimal
+    tds: Decimal
+    debit: Decimal
+    discount: Decimal
+    priority: int
+    balance: Decimal = ZERO                 # still owed after this payment
+
+
+@dataclass(frozen=True)
+class Deferred:
+    invoice_id: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class Proposal:
+    run_date: date
+    cap: Decimal
+    lines: tuple
+    deferred: tuple
+
+
+def plan(candidates, run_date, cap):
+    """BR-15: pay in priority order without going over the cap.
+
+    A smaller invoice further down may use the cap that is left (A-05).
+    """
+    remaining = cap
+    lines, deferred = [], []
+    for c in rank(select(candidates, run_date), run_date):
+        tax = tds(c.invoice)
+        amount = net_payable(c.invoice, c.debit, c.discount.amount)
+        level = priority(c, run_date)
+        if amount <= remaining:
+            lines.append(Line(c.invoice_id, c.vendor_id, amount, tax,
+                              c.debit, c.discount.amount, level))
+            remaining -= amount
+        else:
+            deferred.append(Deferred(c.invoice_id, "cash cap"))
+    return Proposal(run_date, cap, tuple(lines), tuple(deferred))
