@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from .discount import Discount
-from .models import Invoice, ZERO
+from .models import Invoice, ZERO, money
 from .tax import net_payable, tds
 
 
@@ -84,6 +84,18 @@ class Proposal:
     deferred: tuple
 
 
+PARTIAL_LIMIT = Decimal("1000000")          # 10 lakh
+MIN_PART = Decimal("0.25")
+
+
+def can_part_pay(candidate, remaining):
+    """BR-17, BR-18. Both limits use the gross amount (A-06)."""
+    gross = candidate.invoice.gross
+    return (not candidate.msme
+            and gross > PARTIAL_LIMIT
+            and remaining >= money(gross * MIN_PART))
+
+
 def plan(candidates, run_date, cap):
     """BR-15: pay in priority order without going over the cap.
 
@@ -99,6 +111,12 @@ def plan(candidates, run_date, cap):
             lines.append(Line(c.invoice_id, c.vendor_id, amount, tax,
                               c.debit, c.discount.amount, level))
             remaining -= amount
+        elif can_part_pay(c, remaining):
+            # BR-18: no discount. TDS and debit notes come off in full now.
+            owed = net_payable(c.invoice, c.debit)
+            lines.append(Line(c.invoice_id, c.vendor_id, remaining, tax,
+                              c.debit, ZERO, level, owed - remaining))
+            remaining = ZERO
         else:
             deferred.append(Deferred(c.invoice_id, "cash cap"))
     return Proposal(run_date, cap, tuple(lines), tuple(deferred))
